@@ -13,7 +13,7 @@ import { fetchUserOrders } from "@/lib/orders";
 import { cn, formatOrderDate, formatSAR, statusColors } from "@/lib/utils";
 import { optionSummary } from "@/lib/menuDefaults";
 import { useMenu } from "@/hooks/useMenu";
-import { priceItem, priceOffer, offerSizeChoices } from "@/lib/offer-pricing";
+import { priceItem, priceOffer, offerSizeChoices, itemImage, itemCalories } from "@/lib/offer-pricing";
 import { isInStock, isOfferInStock } from "@/lib/catalog";
 
 export default function OrdersPage() {
@@ -58,7 +58,8 @@ export default function OrdersPage() {
         const item = menuItems.find((entry) => entry.id === line.itemId);
         const priced = priceItem(item, line, sizeOptions, extrasOptions);
         if (!priced) { setReorderError(t.cartChanged); return; }
-        regular.push({ ...item, ...priced, quantity: line.quantity });
+        regular.push({ ...item, ...priced, quantity: line.quantity, image: itemImage(item, line.selectedSize?.id),
+          calories: itemCalories(item, line.selectedSize?.id, extrasOptions.filter((extra) => line.selectedExtras?.some((selected) => selected.id === extra.id))) });
       }
     }
     const bundles = [];

@@ -25,7 +25,7 @@
 /**
  * @typedef {Object} MenuItem
  * @property {number} [sortOrder] Position within category, independent of featured placement.
- * @property {string[]} [images] Ordered gallery; first image is also saved as image for covers/cart.
+ * @property {string[]} [images] Ordered gallery; first image is the cover/default thumbnail.
  * @property {string} id
  * @property {string} nameEn
  * @property {string} nameAr
@@ -41,8 +41,10 @@
  * @property {boolean} [isFeatured] Featured items sort first.
  * @property {number} [featuredRank] Lowest first among featured items.
  * @property {Object.<string,number>} [sizeCalories]
- * @property {Object.<string,number>} [sizePriceAdd]
- * @property {number} calories
+ * @property {Object.<string,number>} [sizePrices] Full SAR price per attached size; overrides price and legacy additions.
+ * @property {Object.<string,string>} [sizeImages] Size id to a URL in images; omitted sizes use the cover.
+ * @property {Object.<string,number>} [sizePriceAdd] Legacy surcharge; Admin mirrors full size price minus cheapest size.
+ * @property {number} calories Single-price kcal; cheapest-size mirror when sizes are enabled.
  * @property {BilingualBullet[]} [ingredients]
  * @property {string[]} [allergies]
  */

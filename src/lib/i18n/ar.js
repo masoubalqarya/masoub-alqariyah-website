@@ -1,4 +1,5 @@
 const ar = {
+  priceFrom: "ابتداءً من",
   buildYourOwn: "على ذوقك",
   buildYourAreeka: "كوّن عريكتك",
   buildYourMasoub: "كوّن معصوبك",

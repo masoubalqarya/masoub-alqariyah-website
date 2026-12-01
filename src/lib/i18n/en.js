@@ -1,4 +1,5 @@
 const en = {
+  priceFrom: "From",
   buildYourOwn: "Made your way",
   buildYourAreeka: "Build your own Areeka",
   buildYourMasoub: "Build your own Masoub",

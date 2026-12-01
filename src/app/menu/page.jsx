@@ -105,7 +105,7 @@ export default function MenuPage() {
           ) : (
             <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-3">
               {filtered.map((item) => (
-                <MenuCard key={item.id} item={item} />
+                <MenuCard key={item.id} item={item} sizeOptions={sizeOptions} />
               ))}
             </div>
           )}

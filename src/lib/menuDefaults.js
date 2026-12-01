@@ -1,3 +1,5 @@
+import { sizePrice } from "./offer-pricing.js";
+
 /** True when the customer must open the item screen (size and/or cooking). */
 export function itemHasCustomOptions(item) {
   return (
@@ -6,21 +8,15 @@ export function itemHasCustomOptions(item) {
   );
 }
 
-export function sizePriceAddFor(item, sizeId, sizeOptions = []) {
-  if (!sizeId) return 0;
-  const perItem = item?.sizePriceAdd?.[sizeId];
-  if (perItem != null && perItem !== "") return Number(perItem);
-  return sizeOptions.find((sz) => sz.id === sizeId)?.priceAdd || 0;
-}
-
-/** Cheapest attached size (lowest sizePriceAdd), not catalog order. */
+/** Cheapest valid attached size by full price, not catalog order. */
 export function cheapestSizeId(item, sizeOptions = []) {
   const ids = item?.availableSizes || [];
   if (!ids.length) return null;
-  let bestId = ids[0];
+  let bestId = null;
   let bestAdd = Infinity;
   ids.forEach((id) => {
-    const add = sizePriceAddFor(item, id, sizeOptions);
+    const size = sizeOptions.find((entry) => entry.id === id);
+    const add = size ? sizePrice(item, size) : NaN;
     if (add < bestAdd) {
       bestAdd = add;
       bestId = id;

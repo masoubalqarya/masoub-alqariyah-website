@@ -1,15 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import MenuImage from "./MenuImage";
 
-function Gallery({ urls, alt }) {
+function Gallery({ urls, alt, selectedImage, selectionKey }) {
   const { t } = useI18n();
   const track = useRef(null);
   const [index, setIndex] = useState(0);
+  const targetIndex = Math.max(0, urls.indexOf(selectedImage));
+  useEffect(() => {
+    const element = track.current;
+    element?.scrollTo({ left: targetIndex * element.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }, [targetIndex, selectionKey]);
   const select = (position) => {
-    track.current?.children[position]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+    const element = track.current;
+    element?.scrollTo({ left: position * element.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   };
   return <div className="relative h-full w-full">
     <div ref={track} dir="ltr" className="flex h-full snap-x snap-mandatory overflow-x-auto" onScroll={(event) => {
@@ -26,7 +32,7 @@ function Gallery({ urls, alt }) {
   </div>;
 }
 
-export default function ImageCarousel({ images = [], image, alt = "" }) {
+export default function ImageCarousel({ images = [], image, alt = "", selectedImage, selectionKey }) {
   const urls = images.length ? images : image ? [image] : [];
-  return <Gallery key={urls.join("|")} urls={urls} alt={alt} />;
+  return <Gallery key={urls.join("|")} urls={urls} alt={alt} selectedImage={selectedImage} selectionKey={selectionKey} />;
 }

@@ -19,6 +19,7 @@ function sameLine(a, b) {
     !a.offerGroupId &&
     !b.offerGroupId &&
     a.id === b.id &&
+    a.price === b.price &&
     JSON.stringify(a.selectedCookingOption) ===
       JSON.stringify(b.selectedCookingOption) &&
     JSON.stringify(a.selectedExtras) === JSON.stringify(b.selectedExtras) &&
@@ -64,6 +65,8 @@ export function CartProvider({ children }) {
         const updated = [...current];
         updated[existingIndex] = {
           ...updated[existingIndex],
+          image: item.image,
+          calories: item.calories ?? null,
           quantity: updated[existingIndex].quantity + item.quantity,
         };
         return updated;

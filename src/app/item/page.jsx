@@ -19,10 +19,10 @@ import { useI18n } from "@/lib/i18n";
 import { useMenu } from "@/hooks/useMenu";
 import { useCart } from "@/hooks/useCart";
 import { formatSAR, cn } from "@/lib/utils";
-import { cheapestSizeId, sizePriceAddFor } from "@/lib/menuDefaults";
+import { cheapestSizeId } from "@/lib/menuDefaults";
 import ImageCarousel from "@/components/ImageCarousel";
 import { isInStock } from "@/lib/catalog";
-import { priceItem } from "@/lib/offer-pricing";
+import { priceItem, sizePrice, itemStartingPrice, itemImage, itemCalories } from "@/lib/offer-pricing";
 import { MENU_BUILDERS } from "@/lib/menu-builders";
 
 function ItemEditor({ itemId, builder }) {
@@ -51,7 +51,7 @@ function ItemEditor({ itemId, builder }) {
     : null;
   const selectedCookingId = cookingOverride ?? defaultCooking?.id ?? null;
   const builderTitle = MENU_BUILDERS.find((entry) => entry.id === builder)?.titleKey;
-  const selectedSizeId = sizeOverride ?? (builderTitle ? null : cheapestSizeId(item, sizeOptions));
+  const selectedSizeId = sizeOverride?.id ?? (builderTitle ? null : cheapestSizeId(item, sizeOptions));
 
   if (loading) {
     return <p className="px-4 py-20 text-center text-muted-foreground">{t.loading}</p>;
@@ -77,7 +77,6 @@ function ItemEditor({ itemId, builder }) {
     (o) => o.id === selectedCookingId,
   );
   const cookingAdd = cookingOption?.priceAdd || 0;
-  const sizeAdd = sizePriceAddFor(item, selectedSizeId, sizeOptions);
   const needsSize = (item.availableSizes?.length ?? 0) > 0 && !availableSizes.some((size) => size.id === selectedSizeId);
   const pricing = priceItem(item, {
     ...(selectedSizeId && { selectedSize: { id: selectedSizeId } }),
@@ -86,14 +85,12 @@ function ItemEditor({ itemId, builder }) {
   }, sizeOptions, extrasOptions);
   const canAdd = isInStock(item) && !!pricing;
 
-  const displayCalories =
-    availableSizes.length > 0 &&
-    selectedSizeId &&
-    item.sizeCalories?.[selectedSizeId] != null
-      ? item.sizeCalories[selectedSizeId]
-      : (item.calories ?? null);
-
-  const unitPrice = pricing?.price ?? (item.price || 0) + extrasTotal + cookingAdd + sizeAdd;
+  const size = availableSizes.find((entry) => entry.id === selectedSizeId);
+  const basePrice = size ? sizePrice(item, size) : itemStartingPrice(item, sizeOptions);
+  const calories = itemCalories(item, selectedSizeId, extrasList.filter((extra) => selectedExtraIds.includes(extra.id)));
+  const displayCalories = calories == null ? null : calories * quantity;
+  const selectedImage = itemImage(item, selectedSizeId);
+  const unitPrice = pricing?.price ?? (basePrice ?? 0) + extrasTotal + cookingAdd;
   const totalPrice = unitPrice * quantity;
 
   const displayedAllergies = (() => {
@@ -123,7 +120,8 @@ function ItemEditor({ itemId, builder }) {
       nameAr: item.nameAr,
       ...pricing,
       quantity,
-      image: item.image,
+      image: selectedImage,
+      calories,
     });
     router.push("/menu");
   };
@@ -134,7 +132,7 @@ function ItemEditor({ itemId, builder }) {
   return (
     <div className="mx-auto max-w-3xl pb-32">
       <div className="relative aspect-[16/10] overflow-hidden bg-secondary sm:rounded-b-3xl">
-        <ImageCarousel images={item.images} image={item.image} alt={name} />
+        <ImageCarousel images={item.images} image={item.image} selectedImage={selectedImage} selectionKey={sizeOverride} alt={name} />
         {displayCalories != null ? (
           <div className="absolute bottom-4 end-4 flex items-center gap-1.5 rounded-full bg-primary-dark/75 px-3 py-1.5 text-primary-foreground">
             <Flame size={14} />
@@ -150,7 +148,7 @@ function ItemEditor({ itemId, builder }) {
         </Link>
         <div className="mt-4 flex items-start justify-between gap-4">
           <h1 className="display text-3xl font-black text-primary-dark">{builderTitle ? t[builderTitle] : name}</h1>
-          <p className="shrink-0 text-lg font-bold text-primary">{formatSAR(item.price)}</p>
+          <p className="shrink-0 text-lg font-bold text-primary">{basePrice == null ? "—" : `${needsSize ? t.priceFrom + " " : ""}${formatSAR(basePrice)}`}</p>
         </div>
         {builderTitle && <div className="mt-3 space-y-2">
           <p className="font-semibold text-primary-dark">{name}</p>
@@ -187,14 +185,14 @@ function ItemEditor({ itemId, builder }) {
             <div className="flex flex-wrap gap-2">
               {availableSizes.map((sz) => {
                 const active = selectedSizeId === sz.id;
-                const add = sizePriceAddFor(item, sz.id, sizeOptions);
+                const price = sizePrice(item, sz);
                 const kcal = item.sizeCalories?.[sz.id];
                 return (
                   <button
                     key={sz.id}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setSizeOverride(sz.id)}
+                    onClick={() => setSizeOverride({ id: sz.id })}
                     className={cn(
                       "flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold",
                       active
@@ -203,9 +201,9 @@ function ItemEditor({ itemId, builder }) {
                     )}
                   >
                     {isAr ? sz.nameAr : sz.nameEn}
-                    {add > 0 ? (
+                    {Number.isFinite(price) ? (
                       <span className={cn("text-xs", active ? "opacity-90" : "text-muted-foreground")}>
-                        +{formatSAR(add)}
+                        {formatSAR(price)}
                       </span>
                     ) : null}
                     {kcal != null ? (

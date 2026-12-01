@@ -8,10 +8,12 @@ import { formatSAR } from "@/lib/utils";
 import { itemHasCustomOptions } from "@/lib/menuDefaults";
 import MenuImage from "./MenuImage";
 import { isInStock } from "@/lib/catalog";
+import { itemStartingPrice, priceItem, itemImage, itemCalories } from "@/lib/offer-pricing";
 
-export default function MenuCard({ item }) {
+export default function MenuCard({ item, sizeOptions = [] }) {
   const { t, locale } = useI18n();
   const { addItem } = useCart();
+  const startingPrice = itemStartingPrice(item, sizeOptions);
   const isAr = locale === "ar";
   const name = isAr ? item.nameAr : item.nameEn;
   const custom = itemHasCustomOptions(item);
@@ -19,14 +21,16 @@ export default function MenuCard({ item }) {
 
   const quickAdd = (e) => {
     e.preventDefault();
-    if (!available) return;
+    const pricing = priceItem(item, {});
+    if (!available || custom || !pricing) return;
     addItem({
       id: item.id,
       nameEn: item.nameEn,
       nameAr: item.nameAr,
-      price: item.price,
+      ...pricing,
       quantity: 1,
-      image: item.image,
+      image: itemImage(item),
+      calories: itemCalories(item),
     });
   };
 
@@ -41,7 +45,7 @@ export default function MenuCard({ item }) {
           alt={name}
           className="h-full w-full transition duration-500 group-hover:scale-105"
         />
-        {!custom && available ? (
+        {!custom && available && startingPrice != null ? (
           <button
             type="button"
             onClick={quickAdd}
@@ -56,7 +60,7 @@ export default function MenuCard({ item }) {
         {!available && <p className="text-sm font-bold text-destructive">{t.outOfStock}</p>}
         {item.isFeatured && <p className="text-xs font-bold text-accent">{t.featured}</p>}
         <h3 className="display text-lg font-bold leading-snug">{name}</h3>
-        <p className="mt-1 text-sm font-semibold text-primary">{formatSAR(item.price)}</p>
+        <p className="mt-1 text-sm font-semibold text-primary">{item.availableSizes?.length > 0 ? `${t.priceFrom} ` : ""}{startingPrice == null ? "—" : formatSAR(startingPrice)}</p>
       </div>
     </Link>
   );
