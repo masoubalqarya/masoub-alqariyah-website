@@ -6,6 +6,8 @@ import { LogOut, Mail, User } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import PhoneVerification from "@/components/PhoneVerification";
+import EmailPasswordSetup from "@/components/EmailPasswordSetup";
 
 export default function AccountPage() {
   const { t } = useI18n();
@@ -26,6 +28,8 @@ export default function AccountPage() {
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [usePhone, setUsePhone] = useState(true);
+  const [linkedEmail, setLinkedEmail] = useState(false);
 
   if (loading) {
     return <p className="px-4 py-20 text-center text-muted-foreground">{t.loading}</p>;
@@ -49,9 +53,9 @@ export default function AccountPage() {
             </div>
           )}
           <p className="display mt-4 text-xl font-bold">
-            {user.displayName || t.guest}
+            {user.displayName || user.email || <bdi>{user.phoneNumber}</bdi>}
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>
+          {user.displayName && <p className="mt-1 text-sm text-muted-foreground">{user.email || <bdi>{user.phoneNumber}</bdi>}</p>}
           <Link
             href="/orders"
             className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-bold text-primary-foreground"
@@ -60,12 +64,18 @@ export default function AccountPage() {
           </Link>
           <button
             type="button"
-            onClick={() => signOut()}
+            onClick={async () => {
+              try { await signOut(); setLinkedEmail(false); } catch { setError(t.authError); }
+            }}
             className="mt-4 flex w-full items-center justify-center gap-2 text-sm font-semibold text-destructive"
           >
             <LogOut size={16} />
             {t.signOutLabel}
           </button>
+          {!!error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+          {!!user.phoneNumber && !user.email && !linkedEmail &&
+            <EmailPasswordSetup onLinked={() => setLinkedEmail(true)} />}
+          {linkedEmail && <p role="status" className="mt-3 text-sm text-muted-foreground">{t.emailPasswordSaved}</p>}
         </div>
       </div>
     );
@@ -111,6 +121,13 @@ export default function AccountPage() {
       <h1 className="display text-4xl font-black text-primary-dark">{t.myAccount}</h1>
       <p className="mt-2 text-muted-foreground">{t.signInOrCreate}</p>
 
+      {usePhone ? <div className="mt-6">
+        <PhoneVerification />
+        <button type="button" onClick={() => setUsePhone(false)}
+          className="mt-4 min-h-11 w-full rounded-full border border-border bg-card px-4 text-sm font-bold text-primary">
+          {t.alternativeSignIn}
+        </button>
+      </div> : <>
       <div className="mt-6 grid grid-cols-2 rounded-full bg-secondary p-1">
         <button
           type="button"
@@ -194,6 +211,11 @@ export default function AccountPage() {
       >
         {t.signInWithGoogle}
       </button>
+      <button type="button" disabled={submitting} onClick={() => setUsePhone(true)}
+        className="mt-3 min-h-11 w-full rounded-full border border-border bg-card px-4 text-sm font-bold text-primary">
+        {t.phoneSignIn}
+      </button>
+      </>}
     </div>
   );
 }

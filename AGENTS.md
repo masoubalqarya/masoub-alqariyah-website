@@ -25,7 +25,7 @@ The website and mobile menus start their catalogs with bilingual Areeka/Masoub c
 Update whenever your work affects any of the following (non-exhaustive):
 
 - Routes / pages / navigation
-- Auth (anonymous guest checkout, email/password, Google)
+- Auth (phone OTP, email/password, Google, legacy guest tracking)
 - Firestore fields, order payload, or Storage usage
 - Hooks, cart persistence, or shared utilities
 - i18n structure or RTL/LTR conventions
@@ -65,7 +65,7 @@ Backend is the **same Firebase project** as the admin panel and mobile app (Auth
 
 When changing order fields, statuses, menu shapes, or security rules: update **all three** repos’ docs and keep payloads compatible with admin `src/types/index.js`, mobile `src/firebase/orders.js`, and this site’s `src/lib/orders.js`.
 
-**Rules live only in the admin repo.** Do not invent a second `firestore.rules` here. For guest checkout to work, **Anonymous Auth** and **Google** sign-in must be enabled in the Firebase console, and the website domain must be added to **Authentication → Settings → Authorized domains**.
+**Rules are maintained by the admin and POS repos.** Do not invent a website rules source. Enable Phone, Email/Password, and Google providers and authorize website domains in the shared Firebase project. Leave Anonymous Auth available for older clients and legacy guest sessions during rollout.
 
 ## Tech stack
 
@@ -99,7 +99,7 @@ Scripts: `npm run dev` | `build` | `start` | `lint`
 | `/item` | `src/app/item/page.jsx` | Item detail + sizes/cooking/extras → cart (`?id=`, optional `builder=areeka|masoub`) |
 | `/offer` | `src/app/offer/page.jsx` | Offer detail → cart (`?id=`) |
 | `/cart` | `src/app/cart/page.jsx` | Cart review + restaurant; continue to checkout |
-| `/checkout` | `src/app/checkout/page.jsx` | Pickup/car-service choice, conditional car details, payment, place order (guest via anonymous auth) |
+| `/checkout` | `src/app/checkout/page.jsx` | Pickup/car-service choice, conditional car details, payment, and inline sign-in only at final submission |
 | `/track` | `src/app/track/page.jsx` | Live status via `onSnapshot` (`?id=` Firestore doc id) |
 | `/orders` | `src/app/orders/page.jsx` | Order history / reorder — **full account required** |
 | `/account` | `src/app/account/page.jsx` | Email/password + Google; profile / sign out |
@@ -120,7 +120,9 @@ Public information pages use `src/components/PublicInfoPage.jsx` for a shared RT
 
 ### Auth
 
-- **Guest checkout:** `ensureAuth()` in `src/lib/auth.js` signs in **anonymously** if there is no current user. `createOrder` calls `ensureAuth()` itself and writes `userId` from that session. Mobile uses the same pattern in `src/firebase/auth.js` / `src/firebase/orders.js`.
+- Browsing and checkout details are public. An anonymous or signed-out customer sees [PhoneVerification.jsx](./src/components/PhoneVerification.jsx) on final submit, with Saudi-first phone entry, Firebase reCAPTCHA, a single code field, and email/Google alternatives. Firebase creates a phone account or restores the existing one. Verification resumes the same cash/Mada checkout; failure to place an order doesn't sign the customer out.
+- Phone-only customers can optionally link email/password after confirmation or from Account, retaining the UID and the phone login. No phone number or OTP is added to the order/receipt. New customer sign-ins persist in the browser.
+- Before replacing a legacy anonymous session, the site retains its credential in a named Firebase app for existing-order reads/edits and read-only confirmation recovery. New submissions never use that session. Orders are not reassigned; sign-out clears both sessions. The POS callable must support `replayOnly` before releasing the clients; enforce `REQUIRE_CUSTOMER_ACCOUNT=true` only after both channels are ready.
 - **Full account:** email/password + Google (`signInWithPopup`). Sign-up / Google writes `customers/{uid}` (not staff `users`). Anonymous users are not written to `customers`.
 - `/orders` requires a **non-anonymous** account (`isFullAccount`). Guests can still track via `/track?id=` and the header last-order link (`LAST_ORDER_KEY` in localStorage; Header re-reads it on pathname change).
 
@@ -130,12 +132,12 @@ Staff profiles (`users` with `admin` / `cashier` / `user`) are owned by the admi
 
 - **Client-heavy:** pages and hooks are `"use client"`. Live menu/restaurants/orders via Firestore `onSnapshot`.
 - **Data layer:**
-  - `useAuth` — Firebase user + `ensureAuth` / sign-in helpers
+  - `useAuth` — Firebase user and sign-in helpers
   - `useCart` — cart + selected restaurant in localStorage (`maq_cart_v1`, `maq_saved_restaurant`)
   - `useMenu` — categories, items, active offers, sizes, extras, allergies
   - `useMenuBuilders` — shared admin-configured builder links, independently subscribed with retry feedback
   - `useRestaurants` — locations
-  - `src/lib/orders.js` — `createOrder` (calls `ensureAuth()`), `subscribeToOrder`, `fetchUserOrders`
+  - `src/lib/orders.js` — `createOrder` (requires a full account for a new order), `subscribeToOrder`, `fetchUserOrders`
 - **i18n:** `src/lib/i18n/` — dictionaries `en.js` / `ar.js`. Default **Arabic RTL**. Use logical CSS (`start`/`end`/`ms`/`me`/`border-e`), not raw `left`/`right`. Add **both** EN and AR strings for any new UI copy.
 - **Public information pages:** `PublicInfoPage` renders localized policy/support sections and the shared support email action for `/privacy`, `/terms`, `/delete-account`, and `/support`.
 - **Money / orders:** `formatSAR`, `statusColors` in `src/lib/utils.js`.
@@ -169,13 +171,15 @@ Must stay aligned with mobile `src/firebase/orders.js`:
 
 ## Firestore collections (website usage)
 
+The shared `submitCustomerOrder` callable copies an optional `customers/{uid}.displayName` into `orders.customerName` for POS cashier receipts. Guests and unnamed profiles omit it. The POS can also save optional `orders.cashierName` at staff acceptance; web checkout does not send or require either field.
+
 | Collection | Website role |
 | --- | --- |
 | `categories`, `menuItems`, `sizeOptions`, `extrasOptions`, `allergiesOptions` | Read (menu) |
 | `offers` | Read active (`isActive == true`) |
 | `appSettings/mobile` | Read `builders` links shared with mobile; website does not enforce native update policies or consume the mobile hero |
 | `restaurants` | Read (selection / locations) |
-| `orders` | Create through authenticated `submitCustomerOrder` (including anonymous); read own (`userId == auth.uid`) for tracking/history |
+| `orders` | Create through `submitCustomerOrder` with a full account; read own (`userId == auth.uid`) for tracking/history |
 | `customers` | Write on full-account sign-up / Google (`customers/{uid}`) |
 
 Security rules and Storage paths live in the **admin panel** repo (`firestore.rules`, `storage.rules`). Staff helpers there use `userExists()` so customers without a `users/{uid}` doc do not fail rule evaluation.
@@ -191,7 +195,7 @@ Security rules and Storage paths live in the **admin panel** repo (`firestore.ru
 7. **Secrets** — do not commit `.env.local` or private keys; config is already in-repo for this Firebase web app.
 8. **Scope** — change only what the task needs; avoid drive-by refactors.
 9. **Admin awareness** — menu/offer/restaurant content is managed in the admin panel; this site is a consumer + order creator.
-10. **Console setup** — anonymous auth + Google + authorized domains are required for checkout/sign-in; rules must be deployed from the admin repo.
+10. **Console setup** — Phone needs billing, SMS region policy and authorized domains; keep Google and email enabled. Coordinate deployed rules and the account-enforcement flag with the POS backend.
 
 ## Key files
 

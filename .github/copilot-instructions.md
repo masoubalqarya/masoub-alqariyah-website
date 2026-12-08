@@ -9,7 +9,7 @@ Next.js **App Router** customer website for **Masoub AlQarya** (معصوب ال�
 **Companion admin panel:** `D:\Dev\Web\clients\masoub-alqarya-admin-panel` — menu CRUD, POS, **`firestore.rules`**.  
 **Companion mobile app:** `D:\Dev\React Native\clients\masoub-alqarya` — native ordering. Same Firebase; `createOrder` in `src/lib/orders.js` must match mobile `src/firebase/orders.js`.
 
-Anonymous Auth + Google must be enabled in the Firebase console; add the website domain to authorized domains. Do not add a second rules file here.
+Phone, email/password, and Google sign-in use the shared Firebase project; add the site to authorized domains and verify SMS regions and billing. Anonymous Auth remains for legacy guest sessions during rollout. Do not add a website rules file.
 
 ## Shared menu builders
 
@@ -33,7 +33,7 @@ Scripts: `npm run dev` | `build` | `start` | `lint`
 | `/item?id=` | Item customisation |
 | `/offer?id=` | Offer → cart |
 | `/cart` | Cart + restaurant |
-| `/checkout` | Plate, payment, place order (guest via anonymous auth) |
+| `/checkout` | Plate, payment, and inline SMS or account sign-in at final submission |
 | `/track?id=` | Live status |
 | `/orders` | History — **full account required** |
 | `/account` | Email / Google auth |
@@ -52,8 +52,8 @@ Layout: `providers.jsx` → Auth → I18n → Cart → `SiteShell`.
 
 - Client-heavy `"use client"` pages; live data via `onSnapshot`
 - Hooks: `useAuth`, `useCart`, `useMenu`, `useRestaurants`
-- Orders: `src/lib/orders.js` — `createOrder` (calls `ensureAuth()`), `subscribeToOrder`, `fetchUserOrders`
-- Auth: `src/lib/auth.js` — `ensureAuth()` (anonymous), email, Google; full accounts write `customers/{uid}`
+- Orders: `src/lib/orders.js` — `createOrder` requires a full account for new orders; original guest credentials remain valid for legacy tracking and confirmation replays.
+- Auth: `src/lib/auth.js` — phone OTP, email/password, Google and optional email/password linking to the existing phone UID; full accounts write `customers/{uid}`.
 - i18n: `src/lib/i18n/` (`en.js` / `ar.js`); logical CSS (`start`/`end`)
 - Cart + restaurant persist in localStorage (`src/lib/utils.js` keys)
 - Header re-reads `LAST_ORDER_KEY` on pathname change

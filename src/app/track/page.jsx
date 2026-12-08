@@ -16,6 +16,7 @@ import {
 } from "@/lib/utils";
 import { optionSummary } from "@/lib/menuDefaults";
 import { isPickup, orderStatusKey } from "@/lib/fulfillment";
+import { useAuth } from "@/hooks/useAuth";
 
 const PIPELINE = ["pending", "preparing", "onTheWay", "delivered"];
 
@@ -46,10 +47,12 @@ function getLastOrderId() {
   }
 }
 
-function TrackLive({ orderId }) {
+function TrackLive({ orderId, suggestSetup }) {
   const { t, locale } = useI18n();
+  const { user } = useAuth();
   const isAr = locale === "ar";
   const [order, setOrder] = useState(undefined);
+  const [setupDismissed, setSetupDismissed] = useState(false);
 
   useEffect(() => {
     return subscribeToOrder(orderId, setOrder, () => setOrder(null));
@@ -198,6 +201,17 @@ function TrackLive({ orderId }) {
         </div>
       </section>
 
+      {suggestSetup && !setupDismissed && user?.uid === order.userId && user.phoneNumber && !user.email && (
+        <section className="mt-6 rounded-3xl border border-border bg-card p-5">
+          <h2 className="display text-lg font-bold">{t.addEmailPassword}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t.emailPasswordHint}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-4">
+            <Link href="/account#email-password" className="inline-flex min-h-11 items-center text-sm font-bold text-primary">{t.addEmailPassword}</Link>
+            <button type="button" className="min-h-11 text-sm text-muted-foreground" onClick={() => setSetupDismissed(true)}>{t.notNow}</button>
+          </div>
+        </section>
+      )}
+
       <Link
         href="/menu"
         className="mt-8 inline-flex rounded-full border border-border bg-card px-6 py-3 text-sm font-bold"
@@ -235,7 +249,7 @@ function TrackPageInner() {
     );
   }
 
-  return <TrackLive key={orderId} orderId={orderId} />;
+  return <TrackLive key={orderId} orderId={orderId} suggestSetup={searchParams.get("setup") === "email"} />;
 }
 
 function PageFallback() {

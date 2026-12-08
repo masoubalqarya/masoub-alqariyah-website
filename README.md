@@ -55,7 +55,7 @@ Customers can choose car service or pickup inside the selected branch in the mob
 | `/support`   | Customer support information and email contact              |
 
 
-Guest checkout uses **Firebase Anonymous Auth**. A full email or Google account is required for `/orders`.
+Customers can browse and prepare checkout without an account. At final submission, customers sign in with a phone code, email/password, or Google. Phone-only customers can add email/password after ordering. Existing guest orders retain tracking on the original browser.
 
 Privacy, terms, deletion, and support pages are linked from the site footer. Customer and privacy requests are directed to `info@masoubalqariyah.com`.
 
@@ -105,9 +105,9 @@ Web config is initialized in `src/lib/firebase.js`. Point that file at the corre
 
 In [Firebase Console](https://console.firebase.google.com/) → **Authentication**:
 
-1. Enable **Anonymous** sign-in (guest checkout on this site and the mobile app)
-2. Enable **Email/Password** and **Google** (accounts)
-3. Add this site’s domain (and `localhost`) under **Settings → Authorized domains**
+1. Enable **Phone**, **Email/Password**, and **Google**; verify Firebase billing and permitted SMS regions.
+2. Add this site’s domain (and `localhost` if used for development) under **Settings → Authorized domains**.
+3. Keep **Anonymous** enabled during the rollout for legacy sessions. Deploy the updated callable before the website and mobile clients, and switch on server enforcement only after both clients are ready.
 
 Deploy Firestore rules from the **admin panel** repo (`firestore.rules`). Customers without a staff `users/{uid}` doc must not fail rule evaluation; creating customers can read their own orders (`userId == auth.uid`).
 

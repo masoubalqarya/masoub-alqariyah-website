@@ -1,5 +1,25 @@
 const inFlight = new Map();
 
+/** Recover an old guest submission without ever creating a new order under that UID. */
+export async function recoverGuestSubmission({ user, storage, send }) {
+  if (!user?.isAnonymous) return null;
+  const key = `pending-order-v1:${user.uid}`;
+  const raw = await storage.getItem(key);
+  if (!raw) return null;
+
+  try {
+    const result = await send({ ...JSON.parse(raw), replayOnly: true });
+    if (!result?.id || !/^[1-9]\d*$/.test(result.orderNumber) || !result.orderDate)
+      throw new Error("Invalid order confirmation");
+    await storage.removeItem(key);
+    return result;
+  } catch (error) {
+    if (error?.details?.reason !== "no-saved-submission") throw error;
+    await storage.removeItem(key);
+    return null;
+  }
+}
+
 /** Persist the original request before sending, so a lost response can be retried safely. */
 export function submitOrderOnce({ userId, payload, storage, createRequestId, send }) {
   if (inFlight.has(userId)) return inFlight.get(userId);

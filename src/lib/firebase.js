@@ -1,4 +1,4 @@
-import { initializeApp, getApps } from "firebase/app";
+import { initializeApp, getApp, getApps } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
@@ -14,9 +14,14 @@ const firebaseConfig = {
 };
 
 const app =
-  getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+  getApps().some(({ name }) => name === "[DEFAULT]") ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
+
+export function legacyGuestApp() {
+  const name = "legacy-guest";
+  return getApps().find((candidate) => candidate.name === name) || initializeApp(firebaseConfig, name);
+}
 export default app;

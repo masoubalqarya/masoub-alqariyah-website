@@ -7,10 +7,9 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+import { onIdTokenChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import {
-  ensureAuth,
   signInWithEmail,
   signUpWithEmail,
   signInWithGoogle,
@@ -25,8 +24,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (next) => {
-      setUser(next);
+    const unsub = onIdTokenChanged(auth, (next) => {
+      setUser(next ? {
+        uid: next.uid, email: next.email, phoneNumber: next.phoneNumber,
+        displayName: next.displayName, photoURL: next.photoURL, isAnonymous: next.isAnonymous,
+      } : null);
       setLoading(false);
     });
     return unsub;
@@ -39,7 +41,6 @@ export function AuthProvider({ children }) {
       user,
       loading,
       isFullAccount,
-      ensureAuth,
       signInWithEmail,
       signUpWithEmail,
       signInWithGoogle,

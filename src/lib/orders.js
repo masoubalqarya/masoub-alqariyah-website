@@ -6,12 +6,18 @@ import {
   where,
   orderBy,
   getDocs,
+  getFirestore,
 } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import app, { db, auth } from "./firebase";
-import { ensureAuth } from "./auth";
+import { legacyGuestAuth } from "./auth";
 import { fulfillmentFields } from "./fulfillment";
-import { submitOrderOnce } from "./order-submission";
+import { recoverGuestSubmission, submitOrderOnce } from "./order-submission";
+
+function orderCallable(name, firebaseApp = app) {
+  const call = httpsCallable(getFunctions(firebaseApp, "europe-west1"), name, { timeout: 30000 });
+  return async (data) => (await call(data)).data;
+}
 
 /**
  * Create a new order document in Firestore.
@@ -23,7 +29,18 @@ import { submitOrderOnce } from "./order-submission";
  */
 export async function createOrder(orderData, cartItems) {
   const fulfillment = fulfillmentFields(orderData);
-  const user = await ensureAuth();
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  const guest = user?.isAnonymous ? auth : await legacyGuestAuth();
+  const prior = await recoverGuestSubmission({
+    user: guest.currentUser,
+    storage: localStorage,
+    send: orderCallable("submitCustomerOrder", guest.app),
+  });
+  if (prior) return prior;
+  if (!user || user.isAnonymous) {
+    throw Object.assign(new Error("Sign in to place an order"), { details: { reason: "account-required" } });
+  }
   const orderDoc = {
     ...fulfillment,
     notes: (orderData.notes ?? "").trim(),
@@ -61,31 +78,40 @@ export async function createOrder(orderData, cartItems) {
     total: cartItems.reduce((sum, i) => sum + i.price * i.quantity, 0),
   };
 
-  const submit = httpsCallable(getFunctions(app, "europe-west1"), "submitCustomerOrder", { timeout: 30000 });
   return submitOrderOnce({
     userId: user.uid,
     payload: orderDoc,
     storage: localStorage,
     createRequestId: () => doc(collection(db, "orders")).id,
-    send: async (request) => (await submit(request)).data,
+    send: orderCallable("submitCustomerOrder"),
   });
 }
 
 export function subscribeToOrder(docId, callback, onError) {
-  const docRef = doc(db, "orders", docId);
-  return onSnapshot(
-    docRef,
-    (snapshot) => {
-      if (snapshot.exists()) {
-        callback({ id: snapshot.id, ...snapshot.data() });
-      } else {
-        callback(null);
+  let closed = false;
+  let unsubscribe;
+  function subscribe(database, acceptLegacy) {
+    if (closed) return;
+    unsubscribe = onSnapshot(doc(database, "orders", docId), (snapshot) => {
+      callback(snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null);
+    }, async (error) => {
+      if (acceptLegacy && error.code === "permission-denied") {
+        try {
+          const legacy = await legacyGuestAuth();
+          if (legacy.currentUser?.isAnonymous) {
+            subscribe(getFirestore(legacy.app), false);
+            return;
+          }
+        } catch { /* Report the original permission error. */ }
       }
-    },
-    (error) => {
-      if (onError) onError(error);
-    },
-  );
+      if (!closed) onError?.(error);
+    });
+  }
+  void auth.authStateReady().then(() => subscribe(db, true));
+  return () => {
+    closed = true;
+    unsubscribe?.();
+  };
 }
 
 export async function fetchUserOrders() {
@@ -102,7 +128,7 @@ export async function fetchUserOrders() {
 }
 
 export async function changeExistingOrder(order, operation, patch, reason = "", requestId) {
-  await ensureAuth();
-  const change = httpsCallable(getFunctions(app, "europe-west1"), "changeCustomerOrder", { timeout: 30000 });
-  return (await change({ orderId: order.id, expectedRevision: order.revision || 0, operation, patch: patch || {}, reason, requestId })).data;
+  const legacy = await legacyGuestAuth();
+  const firebaseApp = legacy.currentUser?.isAnonymous && legacy.currentUser.uid === order.userId ? legacy.app : app;
+  return orderCallable("changeCustomerOrder", firebaseApp)({ orderId: order.id, expectedRevision: order.revision || 0, operation, patch: patch || {}, reason, requestId });
 }

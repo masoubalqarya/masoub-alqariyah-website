@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Banknote, Car, Check, CreditCard } from "lucide-react";
@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { createOrder } from "@/lib/orders";
 import { useMenu } from "@/hooks/useMenu";
 import { isInStock } from "@/lib/catalog";
+import PhoneVerification from "@/components/PhoneVerification";
 import {
   CAR_COLORS,
   LAST_ORDER_KEY,
@@ -39,7 +40,7 @@ export default function CheckoutPage() {
   const { t, locale } = useI18n();
   const router = useRouter();
   const { items, restaurant, total, clearCart, hydrated } = useCart();
-  const { ensureAuth, isFullAccount } = useAuth();
+  const { isFullAccount, loading: authLoading } = useAuth();
   const { menuItems, loading: menuLoading } = useMenu();
   const unavailable = items.filter((line) => !isInStock(menuItems.find((item) => item.id === line.id)));
 
@@ -73,6 +74,9 @@ export default function CheckoutPage() {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const submission = useRef(false);
+  const completedVerification = useRef(false);
 
   if (!hydrated) {
     return <p className="px-4 py-20 text-center text-muted-foreground">{t.loading}</p>;
@@ -100,8 +104,8 @@ export default function CheckoutPage() {
     paymentMethod === "cash" && needsChange === true ? cashNum - total : 0;
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (submitting) return;
+    e?.preventDefault();
+    if (submission.current) return;
     setError("");
     if (menuLoading || unavailable.length) { setError(t.stockCartWarning); return; }
 
@@ -124,9 +128,9 @@ export default function CheckoutPage() {
       }
     }
 
+    submission.current = true;
     setSubmitting(true);
     try {
-      await ensureAuth();
       const cashAmount =
         paymentMethod === "cash"
           ? needsChange === false
@@ -168,10 +172,12 @@ export default function CheckoutPage() {
       );
       } catch { /* Tracking still opens with the confirmed order ID. */ }
       clearCart();
-      router.push(`/track?id=${docId}`);
+      router.push(`/track?id=${docId}${completedVerification.current ? "&setup=email" : ""}`);
     } catch (error) {
-      setError(error?.details?.reason === "cart-changed" ? t.cartChanged : t.placeOrderError);
+      if (error?.details?.reason === "account-required") setVerifying(true);
+      else setError(error?.details?.reason === "cart-changed" ? t.cartChanged : t.placeOrderError);
     } finally {
+      submission.current = false;
       setSubmitting(false);
     }
   };
@@ -180,7 +186,8 @@ export default function CheckoutPage() {
     <div className="mx-auto max-w-2xl px-4 py-10">
       <h1 className="display text-4xl font-black text-primary-dark">{t.checkout}</h1>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-8">
+      <form onSubmit={handleSubmit} className="mt-8">
+        <fieldset disabled={verifying || submitting} className="min-w-0 space-y-8">
         {!menuLoading && unavailable.length > 0 && <p role="alert" className="text-sm font-bold text-destructive">{t.stockCartWarning}: {unavailable.map((line) => locale === "ar" ? line.nameAr : line.nameEn).join(", ")}</p>}
         <section className="rounded-3xl border border-border bg-card p-5">
           <p className="text-sm text-muted-foreground">{t.restaurant}</p>
@@ -361,20 +368,28 @@ export default function CheckoutPage() {
           <p className="mt-1 text-sm text-muted-foreground">{t.orderNotesHint} ({notes.length}/500)</p>
         </section>
 
-        {!isFullAccount ? (
-          <p className="text-sm text-muted-foreground">{t.guestCheckoutNote}</p>
+        {!isFullAccount && !verifying ? (
+          <p className="text-sm text-muted-foreground">{t.checkoutSignInNote}</p>
         ) : null}
 
-        {error ? <p className="text-sm font-semibold text-destructive">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm font-semibold text-destructive">{error}</p> : null}
 
-        <button
+        {!verifying && <button
           type="submit"
-          disabled={submitting || menuLoading || unavailable.length > 0}
+          disabled={submitting || authLoading || menuLoading || unavailable.length > 0}
           className="w-full rounded-full bg-primary py-3.5 text-sm font-bold text-primary-foreground shadow-md hover:bg-primary-dark disabled:opacity-60"
         >
           {submitting ? t.placingOrder : t.confirmOrder}
-        </button>
+        </button>}
+        </fieldset>
       </form>
+      {verifying && <div className="mt-6">
+        <PhoneVerification checkout onClose={() => setVerifying(false)} onVerified={() => {
+          completedVerification.current = true;
+          setVerifying(false);
+          return handleSubmit();
+        }} />
+      </div>}
     </div>
   );
 }
