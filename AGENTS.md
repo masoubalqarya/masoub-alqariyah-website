@@ -120,6 +120,8 @@ Public information pages use `src/components/PublicInfoPage.jsx` for a shared RT
 
 ### Auth
 
+- Firebase verification texts request Arabic (`ar`) independently of the site's display language. Set the Firebase Auth language before creating the phone reCAPTCHA verifier; Firebase manages the SMS wording.
+
 - Browsing and checkout details are public. An anonymous or signed-out customer sees [PhoneVerification.jsx](./src/components/PhoneVerification.jsx) on final submit, with Saudi-first phone entry, Firebase reCAPTCHA, a single code field, and email/Google alternatives. Firebase creates a phone account or restores the existing one. Verification resumes the same cash/Mada checkout; failure to place an order doesn't sign the customer out.
 - Phone-only customers can optionally link email/password after confirmation or from Account, retaining the UID and the phone login. No phone number or OTP is added to the order/receipt. New customer sign-ins persist in the browser.
 - Before replacing a legacy anonymous session, the site retains its credential in a named Firebase app for existing-order reads/edits and read-only confirmation recovery. New submissions never use that session. Orders are not reassigned; sign-out clears both sessions. The POS callable must support `replayOnly` before releasing the clients; enforce `REQUIRE_CUSTOMER_ACCOUNT=true` only after both channels are ready.

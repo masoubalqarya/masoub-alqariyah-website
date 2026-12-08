@@ -13,7 +13,7 @@ const primary = "w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text
 const link = "min-h-10 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:text-muted-foreground";
 
 export default function PhoneVerification({ checkout = false, onVerified, onClose }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [phone, setPhone] = useState("");
   const [destination, setDestination] = useState("");
   const [code, setCode] = useState("");
@@ -63,7 +63,7 @@ export default function PhoneVerification({ checkout = false, onVerified, onClos
     }
     if (Date.now() < resendAt.current) return;
     void run(async () => {
-      auth.languageCode = locale;
+      auth.languageCode = "ar";
       const verifier = new RecaptchaVerifier(auth, captcha.current, { size: "invisible" });
       try {
         confirm.current = await sendPhoneCode(number, verifier);
