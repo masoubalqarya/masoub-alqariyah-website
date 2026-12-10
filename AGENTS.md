@@ -120,6 +120,8 @@ Public information pages use `src/components/PublicInfoPage.jsx` for a shared RT
 
 ### Auth
 
+- `/delete-account` is the Play Console external deletion URL. Customers sign in, explicitly confirm, and call the shared `deleteCustomerProfile` callable; the signed-in Account screen links here. An active order must finish first, and deletion uses a recent Firebase session. Apple-linked users reauthorize with Apple and revoke their OAuth grant before deletion. The Firebase Apple Services ID must authorize the shared Firebase OAuth handler. Deploy the POS callable and the reviewed deletion fences before releasing the page.
+
 - Firebase verification texts request Arabic (`ar`) independently of the site's display language. Set the Firebase Auth language before creating the phone reCAPTCHA verifier; Firebase manages the SMS wording.
 
 - Browsing and checkout details are public. An anonymous or signed-out customer sees [PhoneVerification.jsx](./src/components/PhoneVerification.jsx) on final submit, with Saudi-first phone entry, Firebase reCAPTCHA, a single code field, and email/Google alternatives. Firebase creates a phone account or restores the existing one. Verification resumes the same cash/Mada checkout; failure to place an order doesn't sign the customer out.

@@ -4,7 +4,10 @@ import {
   signOut as firebaseSignOut,
   updateProfile,
   GoogleAuthProvider,
+  OAuthProvider,
   signInWithPopup,
+  reauthenticateWithPopup,
+  revokeAccessToken,
   EmailAuthProvider,
   getAuth,
   linkWithCredential,
@@ -12,7 +15,8 @@ import {
   updateCurrentUser,
 } from "firebase/auth";
 import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { auth, db, legacyGuestApp } from "./firebase";
+import { getFunctions, httpsCallable } from "firebase/functions";
+import app, { auth, db, legacyGuestApp } from "./firebase";
 
 export async function saveCustomer(user) {
   if (!user?.uid || user.isAnonymous) return;
@@ -72,6 +76,38 @@ export async function signInWithGoogle() {
   const userCredential = await signInWithPopup(auth, provider);
   try { await saveCustomer(userCredential.user); } catch { /* The signed-in account can still order. */ }
   return userCredential.user;
+}
+
+function appleProvider() {
+  const provider = new OAuthProvider("apple.com");
+  provider.addScope("email");
+  provider.addScope("name");
+  return provider;
+}
+
+export async function signInWithApple() {
+  if (auth.currentUser?.isAnonymous) await preserveGuestSession();
+  const { user } = await signInWithPopup(auth, appleProvider());
+  void saveCustomer(user).catch(() => {});
+  return user;
+}
+
+export async function deleteSignedInCustomer(uid) {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous || user.uid !== uid) throw new Error("No signed-in customer");
+  const call = httpsCallable(getFunctions(app, "europe-west1"), "deleteCustomerProfile", { timeout: 300000 });
+  if (user.providerData.some(({ providerId }) => providerId === "apple.com")) {
+    const result = await reauthenticateWithPopup(user, appleProvider());
+    const accessToken = OAuthProvider.credentialFromResult(result)?.accessToken;
+    if (!accessToken) throw new Error("Apple did not return an authorization token");
+    await user.getIdToken(true);
+    await call({ confirmed: true, checkOnly: true });
+    await revokeAccessToken(auth, accessToken);
+  }
+  if (auth.currentUser?.uid !== uid) throw new Error("The active account changed");
+  const result = await call({ confirmed: true });
+  if (result.data?.deleted !== true) throw new Error("Could not verify account deletion");
+  await signOut().catch(() => {});
 }
 
 export async function sendPhoneCode(number, verifier) {

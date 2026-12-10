@@ -51,7 +51,7 @@ Customers can choose car service or pickup inside the selected branch in the mob
 | `/about`     | About                                                       |
 | `/privacy`   | Bilingual privacy policy                                    |
 | `/terms`     | Terms and conditions for the website and mobile app         |
-| `/delete-account` | Account deletion request instructions                 |
+| `/delete-account` | Authenticated account deletion and Play Console external link |
 | `/support`   | Customer support information and email contact              |
 
 

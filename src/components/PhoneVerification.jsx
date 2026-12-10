@@ -12,7 +12,7 @@ const field = "w-full rounded-2xl border border-border bg-card px-4 py-3 text-st
 const primary = "w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground disabled:opacity-60";
 const link = "min-h-10 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:text-muted-foreground";
 
-export default function PhoneVerification({ checkout = false, onVerified, onClose }) {
+export default function PhoneVerification({ checkout = false, allowAlternative = checkout, onVerified, onClose }) {
   const { t } = useI18n();
   const [phone, setPhone] = useState("");
   const [destination, setDestination] = useState("");
@@ -114,7 +114,7 @@ export default function PhoneVerification({ checkout = false, onVerified, onClos
               placeholder={t.emailPlaceholder} dir="ltr" value={email} onChange={(event) => setEmail(event.target.value)} required disabled={busy} />
             <input className={field} type="password" autoComplete="current-password" aria-label={t.passwordPlaceholder}
               placeholder={t.passwordPlaceholder} dir="ltr" value={password} onChange={(event) => setPassword(event.target.value)} required disabled={busy} />
-            <button type="submit" className={primary} disabled={busy}>{busy ? t.smsBusy : t.signedInContinueOrder}</button>
+            <button type="submit" className={primary} disabled={busy}>{busy ? t.smsBusy : checkout ? t.signedInContinueOrder : t.signIn}</button>
             <button type="button" className={link} disabled={busy} onClick={() => run(async () => {
               await signInWithGoogle();
               await onVerified?.();
@@ -149,7 +149,7 @@ export default function PhoneVerification({ checkout = false, onVerified, onClos
             <button className={primary} type="submit" disabled={busy || coolingDown || !phone.trim()}>{busy ? t.smsBusy : t.sendCode}</button>
             <p className="text-xs text-muted-foreground">{t.smsPrivacyNote}</p>
             {coolingDown && <p className="text-sm text-muted-foreground">{waitLabel}</p>}
-            {checkout && <button type="button" className={link} disabled={busy} onClick={() => { setAlternative(true); setError(""); }}>{t.alternativeSignIn}</button>}
+            {allowAlternative && <button type="button" className={link} disabled={busy} onClick={() => { setAlternative(true); setError(""); }}>{t.alternativeSignIn}</button>}
           </>
         )}
         {!!error && <p role="alert" className="text-sm font-semibold text-destructive">{t[error]}</p>}

@@ -76,6 +76,9 @@ export default function AccountPage() {
           {!!user.phoneNumber && !user.email && !linkedEmail &&
             <EmailPasswordSetup onLinked={() => setLinkedEmail(true)} />}
           {linkedEmail && <p role="status" className="mt-3 text-sm text-muted-foreground">{t.emailPasswordSaved}</p>}
+          <Link href="/delete-account" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-destructive">
+            {t.deleteAccountTitle}
+          </Link>
         </div>
       </div>
     );
