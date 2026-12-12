@@ -73,7 +73,7 @@ When changing order fields, statuses, menu shapes, or security rules: update **a
 | --- | --- |
 | Framework | Next.js 16 (`src/app`), React 19 |
 | Language | **JavaScript / JSX** — no TypeScript sources; types live as JSDoc in `src/types/index.js` |
-| Paths | `@/*` → `./src/*` (`jsconfig.json`) |
+| Paths | `@/*` → `./src/*`, relative to `jsconfig.json` without `baseUrl` |
 | Styling | Tailwind CSS 4 (`src/app/globals.css`) |
 | Brand | Warm earthy primary ≈ `#8A776F`; accent clay; Cairo (AR) + Lato (EN) via `next/font` |
 | Data | Firebase client SDK (`src/lib/firebase.js` — web config currently hardcoded) |
