@@ -21,6 +21,9 @@ export default function Footer() {
           <Link href="/locations" className="hover:underline">
             {t.navLocations}
           </Link>
+          <Link href="/download" prefetch={false} className="hover:underline">
+            {t.appDownload.nav}
+          </Link>
           <Link href="/about" className="hover:underline">
             {t.navAbout}
           </Link>

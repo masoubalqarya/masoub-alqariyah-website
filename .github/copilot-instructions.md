@@ -43,10 +43,13 @@ Scripts: `npm run dev` | `build` | `start` | `lint`
 | `/terms` | Terms and conditions for the website and mobile app |
 | `/delete-account` | Account deletion request instructions |
 | `/support` | Customer support and email contact |
+| `/download` | Device-aware app store redirect and bilingual QR download landing page |
 
 Layout: `providers.jsx` → Auth → I18n → Cart → `SiteShell`.
 
 `PublicInfoPage` provides the shared RTL-safe layout for the public privacy, terms, deletion, and support routes. Their footer links and support actions use `info@masoubalqariyah.com`.
+
+`/download` uses request-time device detection and temporary mobile redirects. Configure store destinations via the server-only `APP_STORE_URL` and `GOOGLE_PLAY_URL` settings; the checked-in QR downloads encode the stable production `/download` URL and do not change when store links change.
 
 ## Architecture
 

@@ -1,4 +1,15 @@
 const ar = {
+  appDownload: {
+    nav: "تحميل التطبيق",
+    title: "حمّل تطبيق معصوب القرية",
+    description: "تصفّح القائمة واطلب أطباقك المفضلة وتابع طلبك من جوالك.",
+    appStore: "آب ستور",
+    googlePlay: "جوجل بلاي",
+    scan: "امسح الرمز بكاميرا جوالك",
+    qrAlt: "رمز QR لصفحة تحميل تطبيق معصوب القرية",
+    pngDownload: "تحميل رمز QR بصيغة PNG",
+    svgDownload: "تحميل رمز QR بصيغة SVG",
+  },
   priceFrom: "ابتداءً من",
   buildYourOwn: "على ذوقك",
   buildYourAreeka: "كوّن عريكتك",

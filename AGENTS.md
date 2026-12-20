@@ -109,10 +109,17 @@ Scripts: `npm run dev` | `build` | `start` | `lint`
 | `/terms` | `src/app/terms/page.jsx` | Public bilingual terms and conditions for the website and mobile app |
 | `/delete-account` | `src/app/delete-account/page.jsx` | Account deletion request instructions via support email |
 | `/support` | `src/app/support/page.jsx` | Customer support guidance and email contact |
+| `/download` | `src/app/download/page.jsx` | Device-aware app store redirect; bilingual store links and QR downloads on desktop/unknown devices |
 
 Root layout: `src/app/layout.jsx` — Cairo/Lato, RTL default. `providers.jsx` wraps Auth → I18n → Cart → `SiteShell` (header, pending-order banner, footer).
 
 Public information pages use `src/components/PublicInfoPage.jsx` for a shared RTL-safe layout and direct customers to `info@masoubalqariyah.com`. Footer links expose the privacy, terms, deletion, and support routes. `/terms` covers use of both the customer website and mobile app.
+
+### App download and QR
+
+The footer links to `/download`. The server reads request headers and uses temporary redirects to the App Store or Google Play. Desktop and unknown clients get both links; iPadOS desktop-mode detection runs on the landing page. The server-only `APP_STORE_URL` and `GOOGLE_PLAY_URL` deployment settings override the default published listings on their respective official HTTPS origins. Store changes do not require a new QR code.
+
+The standalone branded SVG and 2250 × 2250 PNG in `public/` both encode `https://www.masoubalqariyah.com/download`. Keep the existing centered brand logo, dark brown modules, white four-module quiet zone, and level H error correction if the assets are ever regenerated. The downloads add no runtime dependency or Firebase integration.
 
 ### Typical order flow
 

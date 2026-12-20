@@ -53,11 +53,18 @@ Customers can choose car service or pickup inside the selected branch in the mob
 | `/terms`     | Terms and conditions for the website and mobile app         |
 | `/delete-account` | Authenticated account deletion and Play Console external link |
 | `/support`   | Customer support information and email contact              |
+| `/download`  | App Store / Google Play redirect, with a landing page and downloadable QR on desktop |
 
 
 Customers can browse and prepare checkout without an account. At final submission, customers sign in with a phone code, email/password, or Google. Phone-only customers can add email/password after ordering. Existing guest orders retain tracking on the original browser.
 
 Privacy, terms, deletion, and support pages are linked from the site footer. Customer and privacy requests are directed to `info@masoubalqariyah.com`.
+
+## App download QR code
+
+Open **Download the app** in the footer or visit `/download`. iOS and Android visitors are sent to their store; desktop and unknown devices can choose either store or download the QR. The default links point to the published [App Store](https://apps.apple.com/sa/app/masoub-al-qarya/id6824637769) and [Google Play](https://play.google.com/store/apps/details?id=com.masoubalqariyah.www) listings. Set `APP_STORE_URL` and `GOOGLE_PLAY_URL` in the Next.js deployment environment (or `.env.local` for development) to override them, then apply the updated environment to the deployment. Use HTTPS links on `apps.apple.com` and `play.google.com`, respectively.
+
+Both the [2250 × 2250 PNG](./public/masoub-alqarya-download-qr.png) (300 DPI) and [print SVG](./public/masoub-alqarya-download-qr.svg) encode `https://www.masoubalqariyah.com/download`, not the store URLs. Keep the white border intact when placing the QR in artwork. Once the route is deployed, scan a print proof before distributing it.
 
 ---
 

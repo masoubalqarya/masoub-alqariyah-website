@@ -1,4 +1,15 @@
 const en = {
+  appDownload: {
+    nav: "Download the app",
+    title: "Get the Masoub AlQarya app",
+    description: "Browse the menu, order your favorites, and track your order from your phone.",
+    appStore: "App Store",
+    googlePlay: "Google Play",
+    scan: "Scan with your phone’s camera",
+    qrAlt: "QR code for the Masoub AlQarya app download page",
+    pngDownload: "Download QR code as PNG",
+    svgDownload: "Download QR code as SVG",
+  },
   priceFrom: "From",
   buildYourOwn: "Made your way",
   buildYourAreeka: "Build your own Areeka",
