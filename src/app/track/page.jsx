@@ -183,7 +183,7 @@ function TrackLive({ orderId, suggestSetup }) {
             <li key={idx} className="flex items-start justify-between gap-3 text-sm">
               <div>
                 <p className="font-semibold">
-                  {isAr ? item.nameAr : item.nameEn} × {item.quantity}
+                  {item.rewardId && t.gift + " · "}{isAr ? item.nameAr : item.nameEn} × {item.quantity}
                 </p>
                 {optionSummary(item, isAr) ? (
                   <p className="text-xs text-muted-foreground">{optionSummary(item, isAr)}</p>

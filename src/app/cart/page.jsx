@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, ShoppingBag, Tag, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import CampaignGift, { useCheckoutGift } from "@/components/CampaignGift";
+import { useMenu } from "@/hooks/useMenu";
 import { useCart } from "@/hooks/useCart";
 import { useRestaurants } from "@/hooks/useRestaurants";
 import { cn, formatSAR } from "@/lib/utils";
@@ -28,6 +30,7 @@ export default function CartPage() {
   } = useCart();
   const { activeRestaurants, loading: restLoading } = useRestaurants();
 
+  const gift = useCheckoutGift(useMenu(), restaurant?.id, total);
   const displayItems = useMemo(() => {
     const offerMap = {};
     items
@@ -267,6 +270,7 @@ export default function CartPage() {
         )}
       </section>
 
+      <CampaignGift gift={gift} />
       <div className="mt-10 flex items-center justify-between rounded-3xl bg-secondary px-5 py-4">
         <span className="font-semibold">{t.total}</span>
         <span className="text-lg font-black">{formatSAR(total)}</span>

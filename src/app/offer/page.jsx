@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { useMenu } from "@/hooks/useMenu";
 import { useCart } from "@/hooks/useCart";
 import { formatSAR } from "@/lib/utils";
+import { availableCount } from "@/lib/campaign";
 import ImageCarousel from "@/components/ImageCarousel";
 import { priceOffer, offerPreview, offerDetails } from "@/lib/offer-pricing";
 import { isOfferInStock } from "@/lib/catalog";
@@ -35,6 +36,12 @@ function OfferPageInner() {
 
   const title = isAr ? offer.titleAr : offer.titleEn;
   const description = isAr ? offer.descriptionAr : offer.descriptionEn;
+  if (offer.pricingType === "reward") return <div className="mx-auto max-w-xl space-y-5 p-5">
+    {offer.image && <div className="relative aspect-video overflow-hidden rounded-3xl"><ImageCarousel images={offer.images} image={offer.image} alt={title} /></div>}
+    <h1 className="display text-3xl font-bold">{title}</h1>
+    <p>{description}</p><p>{t.giftTerms}: {formatSAR(offer.minimum)} · {t.giftLeft}: {availableCount(offer)}</p>
+    <p>{offer.saudiOnly ? t.giftVerify : t.giftAnyPhone}</p><p className="text-sm">{t.giftPrivacy}</p><Link href="/menu" className="font-bold underline">{t.menu}</Link>
+  </div>;
   const percentage = offer.pricingType === "percentage";
   const pricing = priceOffer(offer, menuItems, sizeOptions, selectedSizes);
   const preview = offerPreview(offer, menuItems, sizeOptions, selectedSizes);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { formatSAR } from "@/lib/utils";
 import MenuImage from "./MenuImage";
+import { availableCount } from "@/lib/campaign";
 import { isOfferInStock } from "@/lib/catalog";
 
 export default function OfferCard({ offer, menuItems }) {
@@ -29,13 +30,14 @@ export default function OfferCard({ offer, menuItems }) {
         ) : null}
       </div>
       <div className="p-4">
-        {!isOfferInStock(offer, menuItems || []) && <p className="text-sm font-bold text-destructive">{t.outOfStock}</p>}
+        {offer.pricingType !== "reward" && !isOfferInStock(offer, menuItems || []) && <p className="text-sm font-bold text-destructive">{t.outOfStock}</p>}
         <h3 className="display text-lg font-bold">{title}</h3>
         <p className="mt-1 text-sm font-semibold text-primary">
+          {offer.pricingType === "reward" ? <>{t.giftLeft}: {availableCount(offer)} · {t.giftTerms}: {formatSAR(offer.minimum)}</> : <>
           {offer.pricingType === "percentage" && `${t.offerFrom} `}{formatSAR(offer.offerPrice)}
           <span className="ms-2 text-xs font-normal text-muted-foreground line-through">
             {formatSAR(offer.originalPrice)}
-          </span>
+          </span></>}
         </p>
         <p className="mt-2 text-xs font-semibold text-accent">{t.offerDetails}</p>
       </div>

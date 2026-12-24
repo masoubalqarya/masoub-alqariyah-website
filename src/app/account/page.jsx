@@ -73,6 +73,7 @@ export default function AccountPage() {
             {t.signOutLabel}
           </button>
           {!!error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+          {!user.phoneNumber && <PhoneVerification key={user.uid} linkUid={user.uid} />}
           {!!user.phoneNumber && !user.email && !linkedEmail &&
             <EmailPasswordSetup onLinked={() => setLinkedEmail(true)} />}
           {linkedEmail && <p role="status" className="mt-3 text-sm text-muted-foreground">{t.emailPasswordSaved}</p>}

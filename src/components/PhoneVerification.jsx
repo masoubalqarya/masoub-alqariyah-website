@@ -12,7 +12,7 @@ const field = "w-full rounded-2xl border border-border bg-card px-4 py-3 text-st
 const primary = "w-full rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground disabled:opacity-60";
 const link = "min-h-10 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:text-muted-foreground";
 
-export default function PhoneVerification({ checkout = false, allowAlternative = checkout, onVerified, onClose }) {
+export default function PhoneVerification({ checkout = false, linkUid, allowAlternative = checkout && !linkUid, onVerified, onClose }) {
   const { t } = useI18n();
   const [phone, setPhone] = useState("");
   const [destination, setDestination] = useState("");
@@ -66,7 +66,7 @@ export default function PhoneVerification({ checkout = false, allowAlternative =
       auth.languageCode = "ar";
       const verifier = new RecaptchaVerifier(auth, captcha.current, { size: "invisible" });
       try {
-        confirm.current = await sendPhoneCode(number, verifier);
+        confirm.current = await sendPhoneCode(number, verifier, linkUid);
       } finally {
         verifier.clear();
       }
@@ -140,7 +140,7 @@ export default function PhoneVerification({ checkout = false, allowAlternative =
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">{t.phoneHint}</p>
+            <p className="text-sm text-muted-foreground">{linkUid ? t.linkCheckout : t.phoneHint}</p>
             <label className="block text-sm font-semibold">
               <span className="mb-1 block">{t.phoneNumberLabel}</span>
               <input key="phone" ref={input} className={field} dir="ltr" type="tel" autoComplete="tel"

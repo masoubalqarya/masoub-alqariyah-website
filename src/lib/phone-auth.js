@@ -21,6 +21,8 @@ export function phoneErrorKey(error) {
     case "auth/session-expired": return "expiredSmsCode";
     case "auth/too-many-requests":
     case "auth/quota-exceeded": return "smsRateLimit";
+    case "auth/credential-already-in-use":
+    case "auth/phone-number-already-exists": return "phoneAlreadyLinked";
     case "auth/invalid-phone-number": return "invalidPhone";
     default: return "smsAuthError";
   }

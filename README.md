@@ -1,5 +1,11 @@
 # Masoub AlQarya — Customer Website
 
+## Verified checkout and free-item campaigns
+
+New mobile and web orders require a linked Firebase Auth phone (SMS); browsing, guest history and same-request recovery stay available. No App Check: the declared channel selects the offer's `mobile`/`web` visibility, not proof of origin. Missing flags on legacy bundles mean visible. Counter sales never receive rewards.
+
+Admin Offers manages `pricingType: "reward"` through `campaignAdmin`; only the server changes the global allocation. One fixed, non-editable zero-price line with `rewardId` is added by checkout, never copied to reorders. Reservations keep their original minimum and bundle policy. Prepared no-shows count as waste and consume the phone allowance. Unprepared cancellations release it. Handovers stay consumed. Private phone keys are never in order data. Mobile-only hero and ordered category/banner/carousel references live under `appSettings/mobile.homeLayout`, independent of website category ordering.
+
 ## Size pricing and photos
 
 Admin Menu supports either one price/calorie count or full prices and calories for each attached size. Each size can link to a gallery photo. Mobile/web use that photo in the customizer and cart, add preparation/extras to the selected price, and include extras and quantity in the calorie badge.
@@ -56,7 +62,7 @@ Customers can choose car service or pickup inside the selected branch in the mob
 | `/download`  | App Store / Google Play redirect, with a landing page and downloadable QR on desktop |
 
 
-Customers can browse and prepare checkout without an account. At final submission, customers sign in with a phone code, email/password, or Google. Phone-only customers can add email/password after ordering. Existing guest orders retain tracking on the original browser.
+Customers can browse and prepare checkout without an account. At final submission, customers must have a verified phone. Email/Google users can link one by SMS without switching accounts. Phone-only customers can add email/password after ordering. Existing guest orders retain tracking on the original browser.
 
 Privacy, terms, deletion, and support pages are linked from the site footer. Customer and privacy requests are directed to `info@masoubalqariyah.com`.
 

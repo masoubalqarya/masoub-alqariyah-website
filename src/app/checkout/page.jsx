@@ -10,6 +10,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { createOrder } from "@/lib/orders";
 import { useMenu } from "@/hooks/useMenu";
 import { isInStock } from "@/lib/catalog";
+import { useExpectedGift } from "@/lib/campaign";
+import CampaignGift, { useCheckoutGift } from "@/components/CampaignGift";
+import { auth } from "@/lib/firebase";
 import PhoneVerification from "@/components/PhoneVerification";
 import {
   CAR_COLORS,
@@ -41,7 +44,11 @@ export default function CheckoutPage() {
   const router = useRouter();
   const { items, restaurant, total, clearCart, hydrated } = useCart();
   const { isFullAccount, loading: authLoading } = useAuth();
-  const { menuItems, loading: menuLoading } = useMenu();
+  const menu = useMenu();
+  const { menuItems, loading: menuLoading } = menu;
+  const gift = useCheckoutGift(menu, restaurant?.id, total);
+  const expectedGift = useExpectedGift(gift, restaurant?.id, total);
+  const [linkUid, setLinkUid] = useState(null);
   const unavailable = items.filter((line) => !isInStock(menuItems.find((item) => item.id === line.id)));
 
   const savedRaw = useSyncExternalStore(
@@ -103,7 +110,7 @@ export default function CheckoutPage() {
   const changeAmount =
     paymentMethod === "cash" && needsChange === true ? cashNum - total : 0;
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, withoutGift = false) => {
     e?.preventDefault();
     if (submission.current) return;
     setError("");
@@ -156,6 +163,7 @@ export default function CheckoutPage() {
           estimatedTime: 15,
         },
         items,
+        withoutGift ? {} : expectedGift(),
       );
       const docId = order.id;
       // The order is already committed. Optional browser preferences must not turn
@@ -174,8 +182,18 @@ export default function CheckoutPage() {
       clearCart();
       router.push(`/track?id=${docId}${completedVerification.current ? "&setup=email" : ""}`);
     } catch (error) {
-      if (error?.details?.reason === "account-required") setVerifying(true);
-      else setError(error?.details?.reason === "cart-changed" ? t.cartChanged : t.placeOrderError);
+      const reason = error?.details?.reason;
+      if (reason === "account-required" || reason === "phone-required") {
+        setLinkUid(reason === "phone-required" ? auth.currentUser?.uid : null);
+        setVerifying(true);
+      } else if (reason === "reward-unavailable" || reason === "reward-claimed") {
+        const warning = reason === "reward-claimed" ? t.giftClaimed : t.giftUnavailable;
+        setError(warning);
+        if (window.confirm(warning + "\n" + t.giftChanged)) {
+          submission.current = false;
+          return await handleSubmit(null, true);
+        }
+      } else setError(error?.details?.reason === "cart-changed" ? t.cartChanged : t.placeOrderError);
     } finally {
       submission.current = false;
       setSubmitting(false);
@@ -368,6 +386,7 @@ export default function CheckoutPage() {
           <p className="mt-1 text-sm text-muted-foreground">{t.orderNotesHint} ({notes.length}/500)</p>
         </section>
 
+        <CampaignGift gift={gift} />
         {!isFullAccount && !verifying ? (
           <p className="text-sm text-muted-foreground">{t.checkoutSignInNote}</p>
         ) : null}
@@ -384,7 +403,7 @@ export default function CheckoutPage() {
         </fieldset>
       </form>
       {verifying && <div className="mt-6">
-        <PhoneVerification checkout onClose={() => setVerifying(false)} onVerified={() => {
+        <PhoneVerification key={linkUid || "login"} linkUid={linkUid} checkout onClose={() => setVerifying(false)} onVerified={() => {
           completedVerification.current = true;
           setVerifying(false);
           return handleSubmit();

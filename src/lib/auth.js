@@ -12,6 +12,7 @@ import {
   getAuth,
   linkWithCredential,
   signInWithPhoneNumber,
+  linkWithPhoneNumber,
   updateCurrentUser,
 } from "firebase/auth";
 import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
@@ -110,7 +111,18 @@ export async function deleteSignedInCustomer(uid) {
   await signOut().catch(() => {});
 }
 
-export async function sendPhoneCode(number, verifier) {
+export async function sendPhoneCode(number, verifier, linkUid) {
+  if (linkUid) {
+    const current = auth.currentUser;
+    if (current?.uid !== linkUid || current.isAnonymous || current.phoneNumber) throw new Error("Session changed");
+    const confirmation = await linkWithPhoneNumber(current, number, verifier);
+    return async code => {
+      if (auth.currentUser?.uid !== linkUid) throw new Error("Session changed");
+      const { user } = await confirmation.confirm(code);
+      await user.getIdToken(true);
+      return user;
+    };
+  }
   await preserveGuestSession();
   const confirmation = await signInWithPhoneNumber(auth, number, verifier);
   return async (code) => {

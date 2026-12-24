@@ -14,6 +14,10 @@ import { legacyGuestAuth } from "./auth";
 import { fulfillmentFields } from "./fulfillment";
 import { recoverGuestSubmission, submitOrderOnce } from "./order-submission";
 
+export function getCampaignStatus(id) {
+  return orderCallable("campaignStatus")({ id });
+}
+
 function orderCallable(name, firebaseApp = app) {
   const call = httpsCallable(getFunctions(firebaseApp, "europe-west1"), name, { timeout: 30000 });
   return async (data) => (await call(data)).data;
@@ -27,7 +31,7 @@ function orderCallable(name, firebaseApp = app) {
  * @param {Array} cartItems
  * @returns {Promise<{id: string, orderNumber: string, orderDate: string, notes: string}>} Confirmed server order
  */
-export async function createOrder(orderData, cartItems) {
+export async function createOrder(orderData, cartItems, reward = {}) {
   const fulfillment = fulfillmentFields(orderData);
   await auth.authStateReady();
   const user = auth.currentUser;
@@ -41,7 +45,12 @@ export async function createOrder(orderData, cartItems) {
   if (!user || user.isAnonymous) {
     throw Object.assign(new Error("Sign in to place an order"), { details: { reason: "account-required" } });
   }
+  if (!user.phoneNumber && !localStorage.getItem("pending-order-v1:" + user.uid)) {
+    throw Object.assign(new Error("Verify mobile"), { details: { reason: "phone-required" } });
+  }
   const orderDoc = {
+    channel: "web",
+    ...reward,
     ...fulfillment,
     notes: (orderData.notes ?? "").trim(),
     paymentMethod: orderData.paymentMethod ?? "cash",

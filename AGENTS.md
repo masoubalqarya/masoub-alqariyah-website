@@ -1,5 +1,11 @@
 # AGENTS.md — Masoub AlQarya Customer Website
 
+## Verified checkout and free-item campaigns
+
+New mobile and web orders require a linked Firebase Auth phone (SMS); browsing, guest history and same-request recovery stay available. No App Check: the declared channel selects the offer's `mobile`/`web` visibility, not proof of origin. Missing flags on legacy bundles mean visible. Counter sales never receive rewards.
+
+Admin Offers manages `pricingType: "reward"` through `campaignAdmin`; only the server changes the global allocation. One fixed, non-editable zero-price line with `rewardId` is added by checkout, never copied to reorders. Reservations keep their original minimum and bundle policy. Prepared no-shows count as waste and consume the phone allowance. Unprepared cancellations release it. Handovers stay consumed. Private phone keys are never in order data. Mobile-only hero and ordered category/banner/carousel references live under `appSettings/mobile.homeLayout`, independent of website category ordering.
+
 ## Single-price products and size variants
 
 Products without attached sizes use one `price` and `calories` value. With `availableSizes`, Admin Menu requires each full positive SAR `sizePrices[id]` and nonnegative `sizeCalories[id]`, hiding the single-price inputs. `sizeImages[id]` optionally links to a gallery URL. Draft uploads resolve to saved URLs; reordering retains links, and removing a photo falls back to the cover. Single-price items without cooking choices retain menu quick add.
@@ -133,7 +139,7 @@ The standalone branded SVG and 2250 × 2250 PNG in `public/` both encode `https:
 
 - Browsing and checkout details are public. An anonymous or signed-out customer sees [PhoneVerification.jsx](./src/components/PhoneVerification.jsx) on final submit, with Saudi-first phone entry, Firebase reCAPTCHA, a single code field, and email/Google alternatives. Firebase creates a phone account or restores the existing one. Verification resumes the same cash/Mada checkout; failure to place an order doesn't sign the customer out.
 - Phone-only customers can optionally link email/password after confirmation or from Account, retaining the UID and the phone login. No phone number or OTP is added to the order/receipt. New customer sign-ins persist in the browser.
-- Before replacing a legacy anonymous session, the site retains its credential in a named Firebase app for existing-order reads/edits and read-only confirmation recovery. New submissions never use that session. Orders are not reassigned; sign-out clears both sessions. The POS callable must support `replayOnly` before releasing the clients; enforce `REQUIRE_CUSTOMER_ACCOUNT=true` only after both channels are ready.
+- Before replacing a legacy anonymous session, the site retains its credential in a named Firebase app for existing-order reads/edits and read-only confirmation recovery. New submissions never use that session. Orders are not reassigned; sign-out clears both sessions. The POS callable must support `replayOnly` before releasing the clients; switch to verified-phone enforcement after both channels are ready.
 - **Full account:** email/password + Google (`signInWithPopup`). Sign-up / Google writes `customers/{uid}` (not staff `users`). Anonymous users are not written to `customers`.
 - `/orders` requires a **non-anonymous** account (`isFullAccount`). Guests can still track via `/track?id=` and the header last-order link (`LAST_ORDER_KEY` in localStorage; Header re-reads it on pathname change).
 

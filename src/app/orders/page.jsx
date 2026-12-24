@@ -42,7 +42,7 @@ export default function OrdersPage() {
   }, [authLoading, isFullAccount]);
 
   const handleReorder = (order) => {
-    if (menuLoading || order.items?.some((line) => !isInStock(menuItems.find((item) => item.id === line.itemId)))) {
+    if (menuLoading || order.items?.some((line) => !line.rewardId && !isInStock(menuItems.find((item) => item.id === line.itemId)))) {
       setReorderError(t.stockCartWarning);
       return;
     }
@@ -50,6 +50,7 @@ export default function OrdersPage() {
     const groups = new Map();
     const regular = [];
     for (const line of order.items || []) {
+      if (line.rewardId) continue;
       if (line.offerGroupId) {
         const group = groups.get(line.offerGroupId) || [];
         group.push(line);
@@ -145,7 +146,7 @@ export default function OrdersPage() {
               <ul className="mt-4 space-y-1 text-sm text-muted-foreground">
                 {(order.items || []).slice(0, 3).map((item, idx) => (
                   <li key={idx}>
-                    {isAr ? item.nameAr : item.nameEn} × {item.quantity}
+                    {item.rewardId && t.gift + " · "}{isAr ? item.nameAr : item.nameEn} × {item.quantity}
                     {optionSummary(item, isAr) ? ` · ${optionSummary(item, isAr)}` : ""}
                   </li>
                 ))}
