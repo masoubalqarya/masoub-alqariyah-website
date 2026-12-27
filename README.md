@@ -1,5 +1,7 @@
 # Masoub AlQarya — Customer Website
 
+Local development and Vercel previews connect to `masoub-alqarya-dev`; Vercel production connects to `masoub-alqarya` using its exposed `VERCEL_ENV`. For non-Vercel production builds set `NEXT_PUBLIC_FIREBASE_ENV=production` at build time. Add local and test deployment domains to the dev project's Auth authorized domains before testing sign-in.
+
 ## Verified checkout and free-item campaigns
 
 New mobile and web orders require a linked Firebase Auth phone (SMS); browsing, guest history and same-request recovery stay available. No App Check: the declared channel selects the offer's `mobile`/`web` visibility, not proof of origin. Missing flags on legacy bundles mean visible. Counter sales never receive rewards.
@@ -157,7 +159,7 @@ src/
 
 1. Push this repo to GitHub (or another Git host)
 2. Import the project in [Vercel](https://vercel.com)
-3. Confirm Firebase config in `src/lib/firebase.js` (or migrate to env vars and set them in Vercel)
+3. Expose Vercel's system environment variables so `VERCEL_ENV` selects the Firebase project.
 4. After deploy, add the Vercel domain to Firebase **Authorized domains**
 
 ```bash

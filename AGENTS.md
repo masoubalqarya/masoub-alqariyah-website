@@ -1,5 +1,7 @@
 # AGENTS.md — Masoub AlQarya Customer Website
 
+Local development and Vercel previews use `masoub-alqarya-dev`; Vercel production uses `masoub-alqarya`. Non-Vercel production builds explicitly set `NEXT_PUBLIC_FIREBASE_ENV=production`. Use the selected project's authorized domains and test accounts.
+
 ## Verified checkout and free-item campaigns
 
 New mobile and web orders require a linked Firebase Auth phone (SMS); browsing, guest history and same-request recovery stay available. No App Check: the declared channel selects the offer's `mobile`/`web` visibility, not proof of origin. Missing flags on legacy bundles mean visible. Counter sales never receive rewards.
@@ -82,7 +84,7 @@ When changing order fields, statuses, menu shapes, or security rules: update **a
 | Paths | `@/*` → `./src/*`, relative to `jsconfig.json` without `baseUrl` |
 | Styling | Tailwind CSS 4 (`src/app/globals.css`) |
 | Brand | Warm earthy primary ≈ `#8A776F`; accent clay; Cairo (AR) + Lato (EN) via `next/font` |
-| Data | Firebase client SDK (`src/lib/firebase.js` — web config currently hardcoded) |
+| Data | Firebase client SDK (`src/lib/firebase.js` selects the full config for the deployment environment) |
 | Icons | Lucide React |
 | Utils | `clsx` + `tailwind-merge` via `cn()` in `src/lib/utils.js` |
 
