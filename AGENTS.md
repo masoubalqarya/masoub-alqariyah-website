@@ -90,12 +90,17 @@ When changing order fields, statuses, menu shapes, or security rules: update **a
 
 Scripts: `npm run dev` | `build` | `start` | `lint`
 
+## Keep code simple
+
+- Choose the simplest readable implementation that meets the task goals and preserves existing behavior unless the task calls for changing it.
+- Reuse existing patterns when they fit. Avoid abstractions, branches, or dependencies that the task does not need; keep the checks required for correctness.
+
 ## Minimal validation — no builds
 
 - Use the smallest check that verifies the change. For documentation-only or cosmetic changes, review the diff; do not run lint, typecheck, or tests.
-- For code changes, start with existing editor diagnostics for changed files. Run a targeted lint check or relevant existing test only when needed. Run typecheck only when the change needs type validation; it is not mandatory for every task.
+- For code changes, start with existing editor diagnostics for changed files. Run only the tests needed to verify the change; prefer focused existing tests over full suites. Use targeted lint or typechecking only when needed.
 - Do not automatically run full-repository lint, full test suites, integration/emulator suites, Expo Doctor, dependency installation, or repeated checks. Broaden checks only for a concrete unresolved issue or an explicit user request.
-- **Do not run builds for validation:** no app/web/production/native/backend builds, EAS builds, `expo prebuild`, or bundle exports. Run a build only when the user explicitly requests building or shipping as the task itself.
+- **Do not run builds unless the user explicitly asks for a build or release that requires one.** This includes app, web, native, backend, and EAS builds, plus `expo prebuild` and bundle exports.
 - Stop after the minimal relevant check passes. Report what was checked and any material limitation; do not fix unrelated baseline failures.
 
 ## Routes
